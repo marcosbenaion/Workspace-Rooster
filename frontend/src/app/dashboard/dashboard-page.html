@@ -1,0 +1,327 @@
+<div class="shell">
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">Executive Analytics</p>
+      <h1>Dashboard</h1>
+    </div>
+
+    <div class="topbar__actions">
+      <span class="badge" [class.badge--approved]="canManageOrders()">
+        {{ canManageOrders() ? 'Workspace-wide orders' : 'My orders scope' }}
+      </span>
+      <button
+        type="button"
+        class="btn btn--ghost"
+        [disabled]="dashboardService.loading()"
+        (click)="reload()"
+      >
+        {{ dashboardService.loading() ? 'Refreshing…' : 'Refresh' }}
+      </button>
+    </div>
+  </header>
+
+  @if (dashboardService.error(); as message) {
+    <div class="alert alert--error" role="alert">
+      <span>{{ message }}</span>
+      <span class="alert__actions">
+        <button type="button" class="btn btn--ghost btn--sm" (click)="reload()">Retry</button>
+        <button
+          type="button"
+          class="btn btn--ghost btn--sm"
+          aria-label="Dismiss error"
+          (click)="dashboardService.clearError()"
+        >
+          ✕
+        </button>
+      </span>
+    </div>
+  }
+
+  @if (dashboardService.loading() && !dashboardService.loaded()) {
+    <section class="card">
+      <p class="empty">Loading analytics…</p>
+    </section>
+  } @else if (dashboardService.metrics(); as metrics) {
+    <section class="kpi-strip" aria-label="Executive key performance indicators">
+      <article class="kpi-card">
+        <span class="kpi-card__label">Revenue (Excl. Cancelled)</span>
+        <strong class="kpi-card__value kpi-card__value--currency">
+          {{ formatBrl(metrics.totalRevenueBrl) }}
+        </strong>
+        <span class="kpi-card__sub">{{ activeOrdersCount() }} active orders</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-card__label">Total Orders</span>
+        <strong class="kpi-card__value">{{ metrics.totalOrders }}</strong>
+        <span class="kpi-card__sub">{{ pendingOrdersCount() }} pending review</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-card__label">Inventory Value</span>
+        <strong class="kpi-card__value kpi-card__value--currency">
+          {{ formatBrl(totalInventoryValueBrl()) }}
+        </strong>
+        <span class="kpi-card__sub">
+          {{ metrics.activeProducts }} active / {{ metrics.totalProducts }} SKUs
+        </span>
+      </article>
+
+      <article
+        class="kpi-card"
+        [class.kpi-card--warning]="metrics.lowStockProducts.length > 0"
+      >
+        <span class="kpi-card__label">Low-Stock Alerts</span>
+        <strong class="kpi-card__value">{{ metrics.lowStockProducts.length }}</strong>
+        <span class="kpi-card__sub">{{ metrics.totalUsers }} workspace users</span>
+      </article>
+    </section>
+
+    <section class="dash-grid dash-grid--charts" aria-label="Revenue and order charts">
+      <article class="card">
+        <div class="card__header">
+          <h2>14-Day Revenue Trend</h2>
+          <span class="dash-meta">Peak day: {{ formatBrl(maxDailyRevenue()) }}</span>
+        </div>
+        <div class="dash-card__body">
+          @if (maxDailyRevenue() === 0) {
+            <p class="dash-empty">No non-cancelled order revenue in the last 14 days.</p>
+          } @else {
+            <svg
+              class="bar-chart"
+              viewBox="0 0 560 176"
+              role="img"
+              aria-label="Daily revenue bar chart for the last 14 days"
+            >
+              <line x1="12" y1="16" x2="548" y2="16" class="bar-chart__grid" />
+              <line x1="12" y1="58" x2="548" y2="58" class="bar-chart__grid" />
+              <line x1="12" y1="101" x2="548" y2="101" class="bar-chart__grid" />
+              <line x1="12" y1="144" x2="548" y2="144" class="bar-chart__axis" />
+              @for (bar of revenueBars(); track bar.date) {
+                <g class="bar-chart__group">
+                  <rect
+                    [attr.x]="bar.x"
+                    [attr.y]="bar.y"
+                    [attr.width]="bar.width"
+                    [attr.height]="bar.height"
+                    rx="4"
+                    class="bar-chart__bar"
+                  >
+                    <title>{{ bar.date }}: {{ formatBrl(bar.revenueBrl) }} ({{ bar.orderCount }} orders)</title>
+                  </rect>
+                  @if (bar.showLabel) {
+                    <text [attr.x]="bar.labelX" y="164" class="bar-chart__label">
+                      {{ bar.shortLabel }}
+                    </text>
+                  }
+                </g>
+              }
+            </svg>
+          }
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card__header">
+          <h2>Order Status Breakdown</h2>
+          <span class="dash-meta">{{ metrics.totalOrders }} total</span>
+        </div>
+        <div class="dash-card__body">
+          <div class="donut-layout">
+            <svg
+              class="donut-chart"
+              viewBox="0 0 128 128"
+              role="img"
+              aria-label="Order count distribution by status"
+            >
+              <circle cx="64" cy="64" [attr.r]="donutRadius" class="donut-chart__track" />
+              @if (metrics.totalOrders > 0) {
+                <g transform="rotate(-90 64 64)">
+                  @for (seg of statusSegments(); track seg.status) {
+                    @if (seg.count > 0) {
+                      <circle
+                        cx="64"
+                        cy="64"
+                        [attr.r]="donutRadius"
+                        class="donut-chart__seg"
+                        [attr.stroke]="seg.color"
+                        [attr.stroke-dasharray]="seg.dashArray"
+                        [attr.stroke-dashoffset]="seg.dashOffset"
+                      >
+                        <title>{{ seg.label }}: {{ seg.count }} ({{ seg.percent }}%)</title>
+                      </circle>
+                    }
+                  }
+                </g>
+              }
+              <text x="64" y="61" class="donut-chart__total">{{ metrics.totalOrders }}</text>
+              <text x="64" y="76" class="donut-chart__sub">Orders</text>
+            </svg>
+
+            <ul class="donut-legend">
+              @for (seg of statusSegments(); track seg.status) {
+                <li class="donut-legend__item">
+                  <span class="donut-legend__left">
+                    <span class="donut-legend__dot" [style.background]="seg.color"></span>
+                    <span>{{ seg.label }}</span>
+                  </span>
+                  <span class="donut-legend__val">
+                    <strong>{{ seg.count }}</strong>
+                    <span class="dash-meta">({{ seg.percent }}%)</span>
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="dash-grid" aria-label="Category inventory and top products">
+      <article class="card">
+        <div class="card__header">
+          <h2>Inventory by Category</h2>
+          <span class="dash-meta">{{ metrics.categoryBreakdown.length }} categories</span>
+        </div>
+        <div class="dash-card__body">
+          @if (metrics.categoryBreakdown.length === 0) {
+            <p class="dash-empty">No products in catalog yet.</p>
+          } @else {
+            <ul class="meter-list">
+              @for (cat of metrics.categoryBreakdown; track cat.category) {
+                <li class="meter-item">
+                  <div class="meter-item__head">
+                    <strong>{{ categoryLabel(cat.category) }}</strong>
+                    <strong>{{ formatBrl(cat.inventoryValueBrl) }}</strong>
+                  </div>
+                  <div class="meter-track">
+                    <div
+                      class="meter-fill"
+                      [style.width.%]="categoryBarPercent(cat.inventoryValueBrl)"
+                    ></div>
+                  </div>
+                  <div class="meter-item__meta">
+                    <span>{{ cat.productCount }} SKUs</span>
+                    <span>{{ cat.totalStock }} units in stock</span>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card__header">
+          <h2>Top Selling Products</h2>
+          <span class="dash-meta">Top 5 by units</span>
+        </div>
+        <div class="dash-card__body">
+          @if (metrics.topProducts.length === 0) {
+            <p class="dash-empty">No completed or active order sales recorded yet.</p>
+          } @else {
+            <ul class="meter-list">
+              @for (item of metrics.topProducts; track item.productId; let idx = $index) {
+                <li class="meter-item">
+                  <div class="meter-item__head">
+                    <span class="top-product__title">
+                      <span class="rank-pill">#{{ idx + 1 }}</span>
+                      <strong>{{ item.productName }}</strong>
+                      <span class="chip">{{ item.sku }}</span>
+                    </span>
+                    <strong>{{ item.quantitySold }} sold</strong>
+                  </div>
+                  <div class="meter-track">
+                    <div
+                      class="meter-fill meter-fill--success"
+                      [style.width.%]="topProductBarPercent(item.quantitySold)"
+                    ></div>
+                  </div>
+                  <div class="meter-item__meta">
+                    <span>Revenue: {{ formatBrl(item.revenueBrl) }}</span>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </article>
+    </section>
+
+    <section
+      class="dash-grid"
+      [class.dash-grid--single]="!canViewAuditLogs()"
+      aria-label="Operational alerts and recent activity"
+    >
+      <article class="card">
+        <div class="card__header">
+          <h2>Low-Stock Alerts</h2>
+          <a routerLink="/products" class="btn btn--ghost btn--sm">Manage Products</a>
+        </div>
+        @if (metrics.lowStockProducts.length === 0) {
+          <p class="empty">All active products have healthy stock (&gt; 5 units).</p>
+        } @else {
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Product</th>
+                <th scope="col">Category</th>
+                <th scope="col">Stock</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of metrics.lowStockProducts; track p.id) {
+                <tr class="row--low-stock">
+                  <td data-label="Product">
+                    <div class="product-title">{{ p.name }}</div>
+                    <span class="chip">{{ p.sku }}</span>
+                  </td>
+                  <td data-label="Category">
+                    <span class="badge">{{ categoryLabel(p.category) }}</span>
+                  </td>
+                  <td data-label="Stock">
+                    <span class="stock-cell">
+                      <span>{{ p.stockQuantity }}</span>
+                      @if (p.stockQuantity === 0) {
+                        <span class="badge badge--danger">Out of stock</span>
+                      } @else {
+                        <span class="badge badge--warning">Low stock</span>
+                      }
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </article>
+
+      @if (canViewAuditLogs()) {
+        <article class="card">
+          <div class="card__header">
+            <h2>Recent Activity</h2>
+            <a routerLink="/audit" class="btn btn--ghost btn--sm">View Audit Logs</a>
+          </div>
+          @if (metrics.recentAuditLogs.length === 0) {
+            <p class="empty">No audit events recorded yet.</p>
+          } @else {
+            <ul class="activity-list">
+              @for (entry of metrics.recentAuditLogs; track entry.id) {
+                <li class="activity-item">
+                  <div class="activity-item__top">
+                    <span class="badge" [class]="'badge--' + actionTone(entry.action)">
+                      {{ actionLabel(entry.action) }}
+                    </span>
+                    <span class="dash-meta">{{ formatDate(entry.createdAt) }}</span>
+                  </div>
+                  <p class="activity-item__details">{{ entry.details }}</p>
+                  <span class="dash-meta">By {{ entry.actorEmail }} · {{ entry.targetType }} #{{ entry.targetId }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </article>
+      }
+    </section>
+  }
+</div>

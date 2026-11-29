@@ -1,0 +1,118 @@
+<form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <p class="panel__hint">
+    {{ isEdit() ? 'Update details and assigned roles below.' : 'Fill in the details and assign one or more roles.' }}
+  </p>
+
+  @if (formError(); as message) {
+    <div class="alert alert--error alert--inline" role="alert">{{ message }}</div>
+  }
+
+  <fieldset class="form__fields" [disabled]="submitting()">
+    <div class="field" [class.field--invalid]="showError('displayName')">
+      <label for="displayName">Display name</label>
+      <input
+        #nameInput
+        id="displayName"
+        type="text"
+        formControlName="displayName"
+        autocomplete="name"
+        placeholder="e.g. Ada Lovelace"
+        [attr.aria-invalid]="showError('displayName')"
+        aria-describedby="displayName-error"
+      />
+      @if (showError('displayName')) {
+        <p class="field__error" id="displayName-error">{{ errorFor('displayName') }}</p>
+      }
+    </div>
+
+    <div class="field" [class.field--invalid]="showError('workEmail')">
+      <label for="workEmail">Work email</label>
+      <input
+        id="workEmail"
+        type="email"
+        formControlName="workEmail"
+        autocomplete="email"
+        placeholder="ada@company.com"
+        [attr.aria-invalid]="showError('workEmail')"
+        aria-describedby="workEmail-error"
+      />
+      @if (showError('workEmail')) {
+        <p class="field__error" id="workEmail-error">{{ errorFor('workEmail') }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <span class="field__label">Roles</span>
+      @if (roleGateway.roles().length === 0) {
+        <p class="field__hint">Loading available roles…</p>
+      } @else {
+        <div class="checkbox-list" role="group" aria-label="Assign roles">
+          @for (role of roleGateway.roles(); track role.id) {
+            <label
+              class="checkbox-item"
+              [class.checkbox-item--locked]="isRoleLocked(role)"
+              [title]="
+                isRoleLocked(role)
+                  ? 'ADMIN role cannot be removed from admin@local.dev'
+                  : role.description
+              "
+            >
+              <input
+                type="checkbox"
+                [checked]="isRoleSelected(role.id)"
+                [disabled]="isRoleLocked(role)"
+                (change)="toggleRole(role, $any($event.target).checked)"
+              />
+              <span class="checkbox-item__body">
+                <span class="checkbox-item__title">
+                  {{ role.name }}
+                  @if (isRoleLocked(role)) {
+                    <span class="lock-inline">🔒 Locked</span>
+                  }
+                </span>
+                @if (role.description) {
+                  <span class="checkbox-item__desc">{{ role.description }}</span>
+                }
+              </span>
+            </label>
+          }
+        </div>
+      }
+      @if (isProtectedAdmin()) {
+        <p class="field__hint">The ADMIN role is locked on admin@local.dev and cannot be unassigned.</p>
+      }
+    </div>
+
+    <div class="field" [class.field--invalid]="showError('password')">
+      <label for="password">Password (optional)</label>
+      <input
+        id="password"
+        type="password"
+        formControlName="password"
+        autocomplete="new-password"
+        [placeholder]="isEdit() ? 'Leave blank to keep current password' : 'Leave blank for default password'"
+        [attr.aria-invalid]="showError('password')"
+        aria-describedby="password-hint password-error"
+      />
+      <p class="field__hint" id="password-hint">
+        {{
+          isEdit()
+            ? 'Leave blank to keep the member’s existing password.'
+            : 'If left blank, the default password changeme123 is assigned.'
+        }}
+      </p>
+      @if (showError('password')) {
+        <p class="field__error" id="password-error">{{ errorFor('password') }}</p>
+      }
+    </div>
+  </fieldset>
+
+  <div class="form__actions">
+    <button type="button" class="btn btn--ghost" (click)="cancel()" [disabled]="submitting()">
+      Cancel
+    </button>
+    <button type="submit" class="btn btn--primary" [disabled]="submitting()">
+      {{ submitting() ? 'Saving…' : isEdit() ? 'Save changes' : 'Add member' }}
+    </button>
+  </div>
+</form>

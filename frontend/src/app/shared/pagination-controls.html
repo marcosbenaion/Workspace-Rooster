@@ -1,0 +1,47 @@
+<div class="pagination-bar" role="navigation" aria-label="Pagination">
+  <span class="pagination-bar__summary">
+    @if (totalElements() === 0) {
+      Showing 0 items
+    } @else {
+      Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ totalElements() }}
+    }
+  </span>
+
+  <div class="pagination-bar__controls">
+    <label class="pagination-bar__size">
+      <span>Rows</span>
+      <select
+        [value]="size()"
+        [disabled]="disabled()"
+        aria-label="Items per page"
+        (change)="onSizeSelect($event)"
+      >
+        @for (option of pageSizes(); track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </label>
+
+    <div class="pagination-bar__nav">
+      <button
+        type="button"
+        class="btn btn--ghost btn--sm"
+        [disabled]="!canPrev()"
+        (click)="prev()"
+      >
+        Previous
+      </button>
+      <span class="pagination-bar__indicator">
+        Page {{ page() + 1 }} of {{ safeTotalPages() }}
+      </span>
+      <button
+        type="button"
+        class="btn btn--ghost btn--sm"
+        [disabled]="!canNext()"
+        (click)="next()"
+      >
+        Next
+      </button>
+    </div>
+  </div>
+</div>

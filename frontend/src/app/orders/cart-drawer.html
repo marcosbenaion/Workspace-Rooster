@@ -1,0 +1,103 @@
+<app-slide-drawer [open]="cart.drawerOpen()" title="Order Cart" (closed)="close()">
+  @if (!cart.isEmpty()) {
+    <span drawerHeader class="badge">{{ cart.itemCount() }} items</span>
+  }
+
+  @if (submitError(); as errorMessage) {
+    <div class="alert alert--error alert--inline" role="alert">
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+
+  @if (cart.isEmpty()) {
+    <div class="cart-empty">
+      <p>Your cart is empty.</p>
+      <p class="field__hint">Add active in-stock products from the catalog to start a purchase request.</p>
+    </div>
+  } @else {
+    <ul class="cart-list" aria-label="Cart items">
+      @for (item of cart.items(); track item.productId) {
+        <li class="cart-item">
+          <div class="cart-item__main">
+            <div class="cart-item__title">{{ item.name }}</div>
+            <div class="cart-item__meta">
+              <span class="chip">{{ item.sku }}</span>
+              <span>{{ formatBrl(item.unitPriceBrl) }} each</span>
+              <span>Max {{ item.maxStock }}</span>
+            </div>
+          </div>
+
+          <div class="cart-item__controls">
+            <div class="qty-stepper" aria-label="Quantity">
+              <button
+                type="button"
+                class="btn btn--ghost btn--sm"
+                [attr.aria-label]="'Decrease quantity of ' + item.name"
+                [disabled]="submitting()"
+                (click)="decrement(item.productId, item.quantity)"
+              >
+                -
+              </button>
+              <span class="qty-stepper__value">{{ item.quantity }}</span>
+              <button
+                type="button"
+                class="btn btn--ghost btn--sm"
+                [attr.aria-label]="'Increase quantity of ' + item.name"
+                [disabled]="submitting() || item.quantity >= item.maxStock"
+                (click)="increment(item.productId, item.quantity)"
+              >
+                +
+              </button>
+            </div>
+            <div class="cart-item__subtotal">
+              {{ formatBrl(item.unitPriceBrl * item.quantity) }}
+            </div>
+            <button
+              type="button"
+              class="btn btn--danger-ghost btn--sm"
+              [attr.aria-label]="'Remove ' + item.name + ' from cart'"
+              [disabled]="submitting()"
+              (click)="remove(item.productId)"
+            >
+              Remove
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (!cart.isEmpty()) {
+    <div drawerFooter class="cart-footer">
+      <div class="cart-footer__summary">
+        <div class="cart-footer__row">
+          <span>Subtotal ({{ cart.itemCount() }} units)</span>
+          <strong>{{ formatBrl(cart.totalBrl()) }}</strong>
+        </div>
+        <div class="cart-footer__row cart-footer__row--total">
+          <span>Total</span>
+          <strong>{{ formatBrl(cart.totalBrl()) }}</strong>
+        </div>
+      </div>
+
+      <div class="cart-footer__actions">
+        <button
+          type="button"
+          class="btn btn--ghost"
+          [disabled]="submitting()"
+          (click)="clearCart()"
+        >
+          Clear
+        </button>
+        <button
+          type="button"
+          class="btn btn--primary"
+          [disabled]="submitting()"
+          (click)="submitOrder()"
+        >
+          {{ submitting() ? 'Submitting…' : 'Submit Order' }}
+        </button>
+      </div>
+    </div>
+  }
+</app-slide-drawer>

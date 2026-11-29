@@ -1,0 +1,69 @@
+@if (auth.isAuthenticated()) {
+  <nav class="topnav" aria-label="Main navigation">
+    <div class="topnav__inner">
+      <div class="topnav__left">
+        <span class="topnav__brand">Workspace Roster</span>
+        <div class="nav-tabs">
+          <a routerLink="/dashboard" routerLinkActive="nav-tab--active" class="nav-tab">
+            Dashboard
+          </a>
+          <a routerLink="/products" routerLinkActive="nav-tab--active" class="nav-tab">
+            Products
+          </a>
+          <a routerLink="/orders" routerLinkActive="nav-tab--active" class="nav-tab">
+            Orders
+          </a>
+          <a routerLink="/users" routerLinkActive="nav-tab--active" class="nav-tab">
+            Users
+          </a>
+          @if (showRolesTab()) {
+            <a routerLink="/roles" routerLinkActive="nav-tab--active" class="nav-tab">Roles</a>
+          }
+          @if (showAuditTab()) {
+            <a routerLink="/audit" routerLinkActive="nav-tab--active" class="nav-tab">Audit Logs</a>
+          }
+        </div>
+      </div>
+
+      @if (auth.user(); as currentUser) {
+        <div class="topnav__actions">
+          <app-notification-bell />
+
+          <button
+            type="button"
+            class="btn btn--ghost btn--sm cart-trigger"
+            aria-label="Open order cart"
+            (click)="cart.openDrawer()"
+          >
+            <span>Cart</span>
+            @if (cart.itemCount() > 0) {
+              <span class="cart-badge">{{ cart.itemCount() }}</span>
+            }
+          </button>
+
+          <div class="user-bar" aria-label="Signed in user">
+            <a
+              routerLink="/profile"
+              routerLinkActive="user-bar__profile--active"
+              class="user-bar__info user-bar__profile"
+              title="My Profile"
+            >
+              <span class="user-bar__name">{{ currentUser.displayName }}</span>
+              @for (role of currentUser.roles; track role.id) {
+                <span class="badge" [class.badge--supervisor]="role.systemProtected">
+                  {{ role.name }}
+                </span>
+              }
+            </a>
+            <button type="button" class="btn btn--ghost btn--sm" (click)="logout()">Log out</button>
+          </div>
+        </div>
+      }
+    </div>
+  </nav>
+
+  <app-cart-drawer />
+}
+
+<router-outlet />
+<app-toast-container />

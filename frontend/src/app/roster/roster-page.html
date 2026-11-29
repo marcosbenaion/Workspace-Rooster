@@ -1,0 +1,167 @@
+<div class="shell">
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">Workspace</p>
+      <h1>User directory</h1>
+    </div>
+
+    <dl class="stats">
+      <div class="stat">
+        <dt>Members</dt>
+        <dd>{{ gateway.totalElements() }}</dd>
+      </div>
+      <div class="stat">
+        <dt>Admins (page)</dt>
+        <dd>{{ adminCount() }}</dd>
+      </div>
+    </dl>
+  </header>
+
+  @if (!canManageUsers()) {
+    <div class="alert alert--info" role="status">
+      <span>
+        <strong>Read-only directory:</strong> You do not have the <strong>MANAGE_USERS</strong>
+        permission. Only administrators can add, edit, or delete users.
+      </span>
+    </div>
+  }
+
+  @if (gateway.error(); as message) {
+    <div class="alert alert--error" role="alert">
+      <span>{{ message }}</span>
+      <span class="alert__actions">
+        <button type="button" class="btn btn--ghost btn--sm" (click)="reload()">Retry</button>
+        <button type="button" class="btn btn--ghost btn--sm" aria-label="Dismiss error" (click)="gateway.clearError()">
+          ✕
+        </button>
+      </span>
+    </div>
+  }
+
+  <main class="layout layout--readonly">
+    <section class="card" aria-labelledby="roster-heading">
+      <div class="card__header">
+        <h2 id="roster-heading">Members</h2>
+        <div class="toolbar">
+          <label class="search">
+            <span class="visually-hidden">Search members</span>
+            <input
+              type="search"
+              placeholder="Search name, email or role…"
+              [value]="query()"
+              (input)="onSearch($event)"
+            />
+          </label>
+          @if (canManageUsers()) {
+            <button type="button" class="btn btn--primary" (click)="startCreate()">+ Add User</button>
+          }
+        </div>
+      </div>
+
+      @if (gateway.loading() && !gateway.loaded()) {
+        <p class="empty">Loading roster…</p>
+      } @else if (gateway.members().length === 0) {
+        <p class="empty">
+          @if (query()) {
+            No members match “{{ query() }}”.
+          } @else if (gateway.loaded()) {
+            No members yet. Use the form to add the first one.
+          } @else {
+            The roster could not be loaded.
+          }
+        </p>
+      } @else {
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Roles</th>
+              @if (canManageUsers()) {
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of gateway.members(); track m.id) {
+              <tr [class.is-editing]="drawerOpen() && editing()?.id === m.id">
+                <td data-label="Name">
+                  <span class="person">
+                    <span class="avatar" aria-hidden="true">{{ initials(m.displayName) }}</span>
+                    {{ m.displayName }}
+                  </span>
+                </td>
+                <td data-label="Email">
+                  <a [href]="'mailto:' + m.workEmail">{{ m.workEmail }}</a>
+                </td>
+                <td data-label="Roles">
+                  <div class="chip-list">
+                    @for (role of m.roles; track role.id) {
+                      <span class="badge" [class.badge--supervisor]="role.systemProtected">
+                        {{ role.name }}
+                      </span>
+                    }
+                  </div>
+                </td>
+                @if (canManageUsers()) {
+                  <td class="actions">
+                    <button
+                      type="button"
+                      class="btn btn--ghost btn--sm"
+                      [attr.aria-label]="'Edit ' + m.displayName"
+                      (click)="startEdit(m)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn--danger-ghost btn--sm"
+                      [attr.aria-label]="'Remove ' + m.displayName"
+                      (click)="pendingDelete.set(m)"
+                    >
+                      Remove
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <app-pagination-controls
+          [page]="gateway.page()"
+          [size]="gateway.size()"
+          [totalElements]="gateway.totalElements()"
+          [totalPages]="gateway.totalPages()"
+          [disabled]="gateway.loading()"
+          (pageChange)="onPageChange($event)"
+          (sizeChange)="onSizeChange($event)"
+        />
+      }
+    </section>
+  </main>
+</div>
+
+@if (canManageUsers()) {
+  <app-slide-drawer
+    [open]="drawerOpen()"
+    [title]="drawerTitle()"
+    (closed)="closeDrawer()"
+  >
+    @if (editing(); as current) {
+      <span drawerHeader class="badge badge--muted">#{{ current.id }}</span>
+    }
+    <app-roster-form
+      [member]="editing()"
+      (saved)="onSaved($event)"
+      (cancelled)="closeDrawer()"
+    />
+  </app-slide-drawer>
+
+  <app-confirm-dialog
+    [member]="pendingDelete()"
+    [busy]="deleting()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="pendingDelete.set(null)"
+  />
+}

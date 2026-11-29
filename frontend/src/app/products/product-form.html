@@ -1,0 +1,217 @@
+<p class="panel__hint">
+  {{
+    isEdit()
+      ? 'Update catalog details, pricing in R$, or inventory count.'
+      : 'Register a new item in the workspace product catalog.'
+  }}
+</p>
+
+@if (formError(); as message) {
+  <div class="alert alert--error alert--inline" role="alert">{{ message }}</div>
+}
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <fieldset [disabled]="submitting()" class="form__fields">
+    <div class="field" [class.field--invalid]="showError('sku')">
+      <label for="prod-sku">SKU</label>
+      <input
+        #skuInput
+        id="prod-sku"
+        type="text"
+        formControlName="sku"
+        placeholder="TOY-BLK-002"
+        autocomplete="off"
+        [attr.aria-invalid]="showError('sku')"
+      />
+      @if (showError('sku')) {
+        <p class="field__error">{{ errorFor('sku') }}</p>
+      }
+    </div>
+
+    <div class="field" [class.field--invalid]="showError('name')">
+      <label for="prod-name">Product name</label>
+      <input
+        id="prod-name"
+        type="text"
+        formControlName="name"
+        placeholder="Wireless Mechanical Keyboard"
+        autocomplete="off"
+        [attr.aria-invalid]="showError('name')"
+      />
+      @if (showError('name')) {
+        <p class="field__error">{{ errorFor('name') }}</p>
+      }
+    </div>
+
+    <div class="field-row">
+      <div class="field" [class.field--invalid]="showError('category')">
+        <label for="prod-category">Category</label>
+        <select
+          id="prod-category"
+          formControlName="category"
+          [attr.aria-invalid]="showError('category')"
+        >
+          @for (cat of categories; track cat.value) {
+            <option [value]="cat.value">{{ cat.label }}</option>
+          }
+        </select>
+        @if (showError('category')) {
+          <p class="field__error">{{ errorFor('category') }}</p>
+        }
+      </div>
+
+      <div class="field" [class.field--invalid]="showError('brand')">
+        <label for="prod-brand">Brand <span class="badge badge--muted">optional</span></label>
+        <input
+          id="prod-brand"
+          type="text"
+          formControlName="brand"
+          placeholder="BrinkTech"
+          autocomplete="off"
+          [attr.aria-invalid]="showError('brand')"
+        />
+        @if (showError('brand')) {
+          <p class="field__error">{{ errorFor('brand') }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field" [class.field--invalid]="showError('priceBrl')">
+        <label for="prod-price">Price (R$)</label>
+        <input
+          id="prod-price"
+          type="number"
+          step="0.01"
+          min="0"
+          formControlName="priceBrl"
+          placeholder="199.90"
+          [attr.aria-invalid]="showError('priceBrl')"
+        />
+        @if (showError('priceBrl')) {
+          <p class="field__error">{{ errorFor('priceBrl') }}</p>
+        }
+      </div>
+
+      <div class="field" [class.field--invalid]="showError('stockQuantity')">
+        <label for="prod-stock">Stock</label>
+        <input
+          id="prod-stock"
+          type="number"
+          step="1"
+          min="0"
+          formControlName="stockQuantity"
+          placeholder="25"
+          [attr.aria-invalid]="showError('stockQuantity')"
+        />
+        @if (showError('stockQuantity')) {
+          <p class="field__error">{{ errorFor('stockQuantity') }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="field" [class.field--invalid]="showError('imageUrl')">
+      <label for="prod-image-url">Image URL <span class="badge badge--muted">optional</span></label>
+      <input
+        id="prod-image-url"
+        type="text"
+        formControlName="imageUrl"
+        placeholder="https://example.com/product.png or /uploads/..."
+        autocomplete="off"
+        (input)="onImageUrlInput()"
+        [attr.aria-invalid]="showError('imageUrl')"
+      />
+      @if (showError('imageUrl')) {
+        <p class="field__error">{{ errorFor('imageUrl') }}</p>
+      }
+    </div>
+
+    <div class="field" [class.field--invalid]="imageFileError() !== null">
+      <label for="prod-image-file">
+        Upload image <span class="badge badge--muted">PNG / JPG / WEBP, max 5 MB</span>
+      </label>
+      <div class="image-upload-row">
+        <div class="image-upload-preview">
+          @if (previewUrl() && !previewLoadError()) {
+            <img
+              [src]="previewUrl()"
+              alt="Product preview"
+              class="product-thumb"
+              (error)="onPreviewError()"
+            />
+          } @else {
+            <span class="product-thumb product-thumb--placeholder" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <circle cx="8.5" cy="9.5" r="1.5" />
+                <path d="m21 16-5-5-4 4-2-2-5 5" />
+              </svg>
+            </span>
+          }
+        </div>
+        <div class="image-upload-controls">
+          <input
+            #imageFileInput
+            id="prod-image-file"
+            type="file"
+            class="file-input"
+            accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+            (change)="onImageFileSelected($event)"
+          />
+          @if (selectedImageFile(); as file) {
+            <div class="image-upload-meta">
+              <span class="field__hint">{{ file.name }}</span>
+              <button
+                type="button"
+                class="btn btn--ghost btn--sm"
+                (click)="clearSelectedImage()"
+              >
+                Clear file
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+      @if (imageFileError(); as fileErr) {
+        <p class="field__error">{{ fileErr }}</p>
+      }
+    </div>
+
+    <div class="field" [class.field--invalid]="showError('description')">
+      <label for="prod-desc">Description <span class="badge badge--muted">optional</span></label>
+      <textarea
+        id="prod-desc"
+        rows="3"
+        formControlName="description"
+        placeholder="Key specifications or notes…"
+        [attr.aria-invalid]="showError('description')"
+      ></textarea>
+      @if (showError('description')) {
+        <p class="field__error">{{ errorFor('description') }}</p>
+      }
+    </div>
+
+    <label class="checkbox-item">
+      <input type="checkbox" formControlName="active" />
+      <span class="checkbox-item__body">
+        <span class="checkbox-item__title">Active in catalog</span>
+        <span class="checkbox-item__desc">Uncheck to mark this item as inactive or discontinued.</span>
+      </span>
+    </label>
+  </fieldset>
+
+  <div class="form__actions">
+    <button type="button" class="btn btn--ghost" [disabled]="submitting()" (click)="cancel()">
+      Cancel
+    </button>
+    <button type="submit" class="btn btn--primary" [disabled]="submitting()">
+      @if (submitting()) {
+        Saving…
+      } @else if (isEdit()) {
+        Save changes
+      } @else {
+        Add product
+      }
+    </button>
+  </div>
+</form>
