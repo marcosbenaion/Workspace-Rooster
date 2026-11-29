@@ -2,6 +2,15 @@
 
 Full-stack workspace operations and catalog platform combining a **Spring Boot 4.2** REST API (`backend/`) and an **Angular 22** single-page application (`frontend/`). It provides dynamic RBAC, product catalog & inventory management (`R$` BRL), transactional cart & order fulfillment with PDF receipts, an executive analytics dashboard, real-time SSE notifications, an immutable audit trail, and account session management.
 
+<img width="1477" height="1186" alt="image" src="https://github.com/user-attachments/assets/afc5b083-961d-4057-8444-4366c2a03e8b" />
+
+<img width="2002" height="1266" alt="image" src="https://github.com/user-attachments/assets/109d0473-9c60-48fc-9333-43fb97e6823e" />
+
+<img width="1482" height="1151" alt="image" src="https://github.com/user-attachments/assets/127c2025-d429-4101-9e64-152c73adf4cd" />
+
+
+
+
 > For database ER diagrams, JWT + refresh token rotation sequences, RBAC permission matrices, and the SSE event lifecycle, see **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 ---
